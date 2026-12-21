@@ -51,10 +51,10 @@ function unifieddyes.on_airbrush(itemstack, player, pointed_thing)
 		return
 	end
 
-	local palette_type = def.ud_palette or def.palette
+	local palette_type = unifieddyes.get_palette(def)
 	local palette
 	local fdir = 0
-	if not def or not palette_type then 
+	if not def or not palette_type then
 		core.chat_send_player(player_name, "*** That node can't be colored -- it's either undefined or has no palette.")
 		return
 	elseif palette_type == "unifieddyes_palette_extended.png" then
@@ -115,7 +115,7 @@ function unifieddyes.on_airbrush(itemstack, player, pointed_thing)
 			if def.airbrush_replacement_node then
 				oldcolor = "grey"
 			else
-				local s = string.sub(def.palette, 21)
+				local s = string.sub(palette_type, 21)
 				oldcolor = string.sub(s, 1, string.find(s, "s.png") - 1)
 			end
 		end

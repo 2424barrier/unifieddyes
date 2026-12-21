@@ -10,6 +10,13 @@ unifieddyes.player_showall = {}
 -- but the itemstack used to place it has no palette_index (color byte),
 -- create something appropriate to make it officially white.
 
+function unifieddyes.get_palette(def)
+	if not def then
+		return nil
+	end
+	return def.ud_palette or def.palette
+end
+
 core.register_on_placenode(function(pos, newnode, placer, oldnode, itemstack, pointed_thing)
 	local def = core.registered_items[newnode.name]
 
@@ -188,14 +195,15 @@ end)
 function unifieddyes.on_dig(pos, node, digger)
 	local param2 = core.get_node(pos).param2
 	local def = core.registered_items[node.name]
+	local palette_name = unifieddyes.get_palette(def)
 	local del_color
 
-	if def.paramtype2 == "color" and param2 == 240 and def.palette == "unifieddyes_palette_extended.png" then
+	if def.paramtype2 == "color" and param2 == 240 and palette_name == "unifieddyes_palette_extended.png" then
 		del_color = true
 	elseif
 		(def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir")
 		and core.strip_param2_color(param2, def.paramtype2) == 0
-		and string.find(def.palette, "unifieddyes_palette_")
+		and string.find(palette_name, "unifieddyes_palette_")
 	then
 		del_color = true
 	end
@@ -210,14 +218,15 @@ end
 function unifieddyes.preserve_metadata(pos, oldnode, oldmeta, drops)
 	local param2 = oldnode.param2
 	local def = core.registered_items[oldnode.name]
+	local palette_name = unifieddyes.get_palette(def)
 	local del_color
 
-	if def.paramtype2 == "color" and param2 == 240 and def.palette == "unifieddyes_palette_extended.png" then
+	if def.paramtype2 == "color" and param2 == 240 and palette_name == "unifieddyes_palette_extended.png" then
 		del_color = true
 	elseif
 		(def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir")
 		and core.strip_param2_color(param2, def.paramtype2) == 0
-		and string.find(def.palette, "unifieddyes_palette_")
+		and string.find(palette_name, "unifieddyes_palette_")
 	then
 		del_color = true
 	end
@@ -249,7 +258,7 @@ function unifieddyes.generate_split_palette_nodes(name, def, drop)
 		else
 			def2.description = def2.description .. "(" .. desc_color .. " shades)"
 		end
-		def2.palette = "unifieddyes_palette_" .. color .. "s.png"
+		def2.ud_palette = "unifieddyes_palette_" .. color .. "s.png"
 		def2.paramtype2 = "colorfacedir"
 		def2.groups.ud_param2_colorable = 1
 		def2.is_ground_content = false
