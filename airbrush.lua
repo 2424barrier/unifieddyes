@@ -2,7 +2,7 @@
 
 local S = core.get_translator("unifieddyes")
 
-function unifieddyes.on_airbrush(_itemstack, player, pointed_thing)
+function unifieddyes.on_airbrush(itemstack, player, pointed_thing)
 	local player_name = player:get_player_name()
 	local painting_with = nil
 
@@ -29,7 +29,7 @@ function unifieddyes.on_airbrush(_itemstack, player, pointed_thing)
 				local r = tonumber(string.sub(hexcolor, 1, 2), 16)
 				local g = tonumber(string.sub(hexcolor, 3, 4), 16)
 				local b = tonumber(string.sub(hexcolor, 5, 6), 16)
-				player:set_sky({ type = "plain", base_color = { r = r, g = g, b = b, a = 255 } })
+				player:set_sky({ r = r, g = g, b = b, a = 255 }, "plain")
 			end
 		end
 		return
@@ -51,20 +51,21 @@ function unifieddyes.on_airbrush(_itemstack, player, pointed_thing)
 		return
 	end
 
+	local palette_type = def.ud_palette or def.palette
 	local palette
 	local fdir = 0
-	if not def or not def.palette then
+	if not def or not palette_type then 
 		core.chat_send_player(player_name, "*** That node can't be colored -- it's either undefined or has no palette.")
 		return
-	elseif def.palette == "unifieddyes_palette_extended.png" then
+	elseif palette_type == "unifieddyes_palette_extended.png" then
 		palette = "extended"
-	elseif def.palette == "unifieddyes_palette_colorwallmounted.png" then
+	elseif palette_type == "unifieddyes_palette_colorwallmounted.png" then
 		palette = "wallmounted"
 		fdir = node.param2 % 8
 	elseif
-		def.palette ~= "unifieddyes_palette_extended.png"
-		and def.palette ~= "unifieddyes_palette_colorwallmounted.png"
-		and string.find(def.palette, "unifieddyes_palette_")
+		palette_type ~= "unifieddyes_palette_extended.png"
+		and palette_type ~= "unifieddyes_palette_colorwallmounted.png"
+		and string.find(palette_type, "unifieddyes_palette_")
 	then
 		palette = "split"
 		fdir = node.param2 % 32

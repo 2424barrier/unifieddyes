@@ -10,7 +10,7 @@ unifieddyes.player_showall = {}
 -- but the itemstack used to place it has no palette_index (color byte),
 -- create something appropriate to make it officially white.
 
-core.register_on_placenode(function(pos, newnode, placer, _oldnode, itemstack)
+core.register_on_placenode(function(pos, newnode, placer, oldnode, itemstack, pointed_thing)
 	local def = core.registered_items[newnode.name]
 
 	if not def or not def.palette or def.after_place_node or not placer then
@@ -171,35 +171,59 @@ core.after(0, function()
 	end
 end)
 
-local function should_drop_uncolored(nodename, param2)
-	local def = core.registered_items[nodename]
-	if not def or type(def.palette) ~= "string" then
-		return false
-	end
-
-	if def.paramtype2 == "color" then
-		return param2 == 240 and def.palette == "unifieddyes_palette_extended.png"
-	elseif def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir" then
-		return core.strip_param2_color(param2, def.paramtype2) == 0
-			and string.find(def.palette, "unifieddyes_palette_", 1, true) ~= nil
-	end
-
-	return false
-end
+core.after(0, function()
+        for node, def in pairs(core.registered_nodes) do
+                if def.palette and string.find(def.palette, "unifieddyes_palette_") then
+                        core.log(
+                                "warning",
+                                "["
+                                        .. node
+                                        .. "] `palette = <unifieddyes_palette>` is deprecated. "
+                                        .. "Use `ud_palette = <unifieddyes_palette>` instead."
+                        )
+                end
+        end
+end)
 
 function unifieddyes.on_dig(pos, node, digger)
 	local param2 = core.get_node(pos).param2
+	local def = core.registered_items[node.name]
+	local del_color
 
-	if should_drop_uncolored(node.name, param2) then
+	if def.paramtype2 == "color" and param2 == 240 and def.palette == "unifieddyes_palette_extended.png" then
+		del_color = true
+	elseif
+		(def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir")
+		and core.strip_param2_color(param2, def.paramtype2) == 0
+		and string.find(def.palette, "unifieddyes_palette_")
+	then
+		del_color = true
+	end
+
+	if del_color then
 		return node_dig_without_color(pos, node, digger)
 	else
 		return core.node_dig(pos, node, digger)
 	end
 end
 
-function unifieddyes.preserve_metadata(_pos, oldnode, _oldmeta, drops)
-	if should_drop_uncolored(oldnode.name, oldnode.param2) then
-		for _, stack in ipairs(drops) do
+function unifieddyes.preserve_metadata(pos, oldnode, oldmeta, drops)
+	local param2 = oldnode.param2
+	local def = core.registered_items[oldnode.name]
+	local del_color
+
+	if def.paramtype2 == "color" and param2 == 240 and def.palette == "unifieddyes_palette_extended.png" then
+		del_color = true
+	elseif
+		(def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir")
+		and core.strip_param2_color(param2, def.paramtype2) == 0
+		and string.find(def.palette, "unifieddyes_palette_")
+	then
+		del_color = true
+	end
+
+	if del_color then
+		for i, stack in ipairs(drops) do
 			stack:get_meta():set_string("palette_index", "")
 		end
 	end
@@ -208,9 +232,9 @@ end
 -- just stubs to keep old mods from crashing when expecting auto-coloring
 -- or getting back the dye on dig.
 
-function unifieddyes.recolor_on_place() end
+function unifieddyes.recolor_on_place(foo) end
 
-function unifieddyes.after_dig_node() end
+function unifieddyes.after_dig_node(foo) end
 
 -- This helper function creates multiple copies of the passed node,
 -- for the split palette - one per hue, plus grey - and assigns
@@ -258,7 +282,11 @@ local function register_c(craft, h, sat, val)
 	local hue = (type(h) == "table") and h[1] or h
 	local color
 	if val then
-		color = val .. hue .. sat
+		if craft.palette == "wallmounted" then
+			color = val .. hue .. sat
+		else
+			color = val .. hue .. sat
+		end
 	else
 		color = hue -- if val is nil, then it's grey.
 	end
@@ -333,7 +361,7 @@ end
 -- code borrowed from homedecor
 -- call this function to reset the rotation of a "wallmounted" object on place
 
-function unifieddyes.fix_rotation(pos, placer)
+function unifieddyes.fix_rotation(pos, placer, itemstack, pointed_thing)
 	local node = core.get_node(pos)
 	local colorbits = node.param2 - (node.param2 % 8)
 
@@ -354,7 +382,7 @@ end
 -- use this when you have a "wallmounted" node that should never be oriented
 -- to floor or ceiling...
 
-function unifieddyes.fix_rotation_nsew(pos, placer)
+function unifieddyes.fix_rotation_nsew(pos, placer, itemstack, pointed_thing)
 	local node = core.get_node(pos)
 	local colorbits = node.param2 - (node.param2 % 8)
 	local yaw = placer:get_look_horizontal()
@@ -367,7 +395,7 @@ end
 -- ... and use this one to force that kind of node off of floor/ceiling
 -- orientation after the screwdriver rotates it.
 
-function unifieddyes.fix_after_screwdriver_nsew(pos, node, _user, _mode, new_param2)
+function unifieddyes.fix_after_screwdriver_nsew(pos, node, user, mode, new_param2)
 	local new_fdir = new_param2 % 8
 	local color = new_param2 - new_fdir
 	if new_fdir < 2 then
@@ -399,9 +427,13 @@ function unifieddyes.get_hsv(name) -- expects a node/item name
 		end
 	end
 
-	if string.find(name, "_light_grey") or string.find(name, "_lightgrey") then
+	if string.find(name, "_light_grey") then
 		hue = "light_grey"
-	elseif string.find(name, "_dark_grey") or string.find(name, "_darkgrey") then
+	elseif string.find(name, "_lightgrey") then
+		hue = "light_grey"
+	elseif string.find(name, "_dark_grey") then
+		hue = "dark_grey"
+	elseif string.find(name, "_darkgrey") then
 		hue = "dark_grey"
 	elseif string.find(name, "_grey") then
 		hue = "grey"
