@@ -52,19 +52,20 @@ function unifieddyes.on_airbrush(_itemstack, player, pointed_thing)
 	end
 
 	local palette
+	local palette_name = unifieddyes.get_palette(def)
 	local fdir = 0
-	if not def or not def.palette then
+	if not palette_name then
 		core.chat_send_player(player_name, "*** That node can't be colored -- it's either undefined or has no palette.")
 		return
-	elseif def.palette == "unifieddyes_palette_extended.png" then
+	elseif palette_name == "unifieddyes_palette_extended.png" then
 		palette = "extended"
-	elseif def.palette == "unifieddyes_palette_colorwallmounted.png" then
+	elseif palette_name == "unifieddyes_palette_colorwallmounted.png" then
 		palette = "wallmounted"
 		fdir = node.param2 % 8
 	elseif
-		def.palette ~= "unifieddyes_palette_extended.png"
-		and def.palette ~= "unifieddyes_palette_colorwallmounted.png"
-		and string.find(def.palette, "unifieddyes_palette_")
+		palette_name ~= "unifieddyes_palette_extended.png"
+		and palette_name ~= "unifieddyes_palette_colorwallmounted.png"
+		and string.find(palette_name, "unifieddyes_palette_")
 	then
 		palette = "split"
 		fdir = node.param2 % 32
