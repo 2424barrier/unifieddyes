@@ -10,6 +10,13 @@ unifieddyes.player_showall = {}
 -- but the itemstack used to place it has no palette_index (color byte),
 -- create something appropriate to make it officially white.
 
+function unifieddyes.get_palette(def)
+	if not def then
+		return nil
+	end
+	return def.ud_palette or def.palette
+end
+
 core.register_on_placenode(function(pos, newnode, placer, _oldnode, itemstack)
 	local def = core.registered_items[newnode.name]
 
