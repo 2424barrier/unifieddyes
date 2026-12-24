@@ -19,8 +19,9 @@ end
 
 core.register_on_placenode(function(pos, newnode, placer, _oldnode, itemstack)
 	local def = core.registered_items[newnode.name]
+	local palette_name = unifieddyes.get_palette(def)
 
-	if not def or not def.palette or def.after_place_node or not placer then
+	if not palette_name or def.after_place_node or not placer then
 		return false
 	end
 
@@ -28,13 +29,13 @@ core.register_on_placenode(function(pos, newnode, placer, _oldnode, itemstack)
 		local param2
 		local color = 0
 
-		if def.palette == "unifieddyes_palette_extended.png" and def.paramtype2 == "color" then
+		if palette_name == "unifieddyes_palette_extended.png" and def.paramtype2 == "color" then
 			param2 = 240
 			color = 240
-		elseif def.palette == "unifieddyes_palette_colorwallmounted.png" and def.paramtype2 == "colorwallmounted" then
+		elseif palette_name == "unifieddyes_palette_colorwallmounted.png" and def.paramtype2 == "colorwallmounted" then
 			param2 = newnode.param2 % 8
 		-- it's a split palette
-		elseif string.find(def.palette, "unifieddyes_palette_") and def.paramtype2 == "colorfacedir" then
+		elseif string.find(palette_name, "unifieddyes_palette_") and def.paramtype2 == "colorfacedir" then
 			param2 = newnode.param2 % 32
 		end
 
@@ -180,15 +181,16 @@ end)
 
 local function should_drop_uncolored(nodename, param2)
 	local def = core.registered_items[nodename]
-	if not def or type(def.palette) ~= "string" then
+	local palette_name = unifieddyes.get_palette(def)
+	if type(palette_name) ~= "string" then
 		return false
 	end
 
 	if def.paramtype2 == "color" then
-		return param2 == 240 and def.palette == "unifieddyes_palette_extended.png"
+		return param2 == 240 and palette_name == "unifieddyes_palette_extended.png"
 	elseif def.paramtype2 == "colorwallmounted" or def.paramtype2 == "colorfacedir" then
 		return core.strip_param2_color(param2, def.paramtype2) == 0
-			and string.find(def.palette, "unifieddyes_palette_", 1, true) ~= nil
+			and string.find(palette_name, "unifieddyes_palette_", 1, true) ~= nil
 	end
 
 	return false
@@ -552,11 +554,12 @@ end
 -- get a node's dye color based on its palette and param2
 
 function unifieddyes.color_to_name(param2, def)
-	if not param2 or not def or not def.palette then
+	local palette_name = unifieddyes.get_palette(def)
+	if not param2 or not def or not palette_name then
 		return
 	end
 
-	if def.palette == "unifieddyes_palette_extended.png" then
+	if palette_name == "unifieddyes_palette_extended.png" then
 		local color = param2
 
 		local v = 0
@@ -604,7 +607,7 @@ function unifieddyes.color_to_name(param2, def)
 			local h = color - math.floor(color / 24) * 24
 			return unifieddyes.VALS_EXTENDED[v] .. unifieddyes.HUES_EXTENDED[h + 1][1] .. unifieddyes.SATS[s]
 		end
-	elseif def.palette == "unifieddyes_palette_colorwallmounted.png" then
+	elseif palette_name == "unifieddyes_palette_colorwallmounted.png" then
 		local color = math.floor(param2 / 8)
 		if color == 0 then
 			return "white"
@@ -626,10 +629,10 @@ function unifieddyes.color_to_name(param2, def)
 		local v = math.floor(color / 8)
 		local h = color - v * 8
 		return unifieddyes.VALS[v] .. unifieddyes.HUES_WALLMOUNTED[h + 1]
-	elseif string.find(def.palette, "unifieddyes_palette") then -- it's the split palette
+	elseif string.find(palette_name, "unifieddyes_palette") then -- it's the split palette
 		-- palette names in this mode are always "unifieddyes_palette_COLORs.png"
 
-		local s = string.sub(def.palette, 21)
+		local s = string.sub(palette_name, 21)
 		local color = string.sub(s, 1, string.find(s, "s.png") - 1)
 
 		local v = math.floor(param2 / 32)
